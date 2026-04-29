@@ -1,0 +1,475 @@
+{
+  "info": {
+    "name": "Car Maintenance API - Express + JWT",
+    "_postman_id": "car-maintenance-api-2025",
+    "description": "Collection completa para a API REST de gestão de manutenção automóvel.\n\nAutenticação: JWT Bearer Token (OAuth 2.0 style)\nPassword para todos os utilizadores de teste: password123\n\nAdmin: admin@carmaintenance.pt\nUser: goncalo@example.com",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.access_token) {",
+                  "    pm.collectionVariables.set('token', jsonData.access_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"admin@carmaintenance.pt\",\n    \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login (User - Gonçalo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.access_token) {",
+                  "    pm.collectionVariables.set('token', jsonData.access_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"goncalo@example.com\",\n    \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Register (Novo Utilizador)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.access_token) {",
+                  "    pm.collectionVariables.set('token', jsonData.access_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Teste Utilizador\",\n    \"email\": \"teste@example.com\",\n    \"password\": \"password123\",\n    \"phone\": \"+351910000099\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "profile"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vehicles",
+      "item": [
+        {
+          "name": "Get All Vehicles",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vehicles",
+              "host": ["{{baseUrl}}"],
+              "path": ["vehicles"]
+            }
+          }
+        },
+        {
+          "name": "Get Vehicle by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vehicles/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["vehicles", "1"]
+            }
+          }
+        },
+        {
+          "name": "Create Vehicle",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"brand\": \"Volkswagen\",\n    \"model\": \"Golf 8\",\n    \"license_plate\": \"XX-99-XX\",\n    \"year\": 2023\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/vehicles",
+              "host": ["{{baseUrl}}"],
+              "path": ["vehicles"]
+            }
+          }
+        },
+        {
+          "name": "Update Vehicle",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"brand\": \"Volkswagen\",\n    \"model\": \"Golf 8 GTI\",\n    \"license_plate\": \"XX-99-XX\",\n    \"year\": 2024\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/vehicles/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["vehicles", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Vehicle",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vehicles/30",
+              "host": ["{{baseUrl}}"],
+              "path": ["vehicles", "30"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Service Types",
+      "item": [
+        {
+          "name": "Get All Service Types",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/service-types",
+              "host": ["{{baseUrl}}"],
+              "path": ["service-types"]
+            }
+          }
+        },
+        {
+          "name": "Get Service Type by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/service-types/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["service-types", "1"]
+            }
+          }
+        },
+        {
+          "name": "Create Service Type",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Troca de sensor de oxigénio\",\n    \"description\": \"Substituição da sonda lambda\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/service-types",
+              "host": ["{{baseUrl}}"],
+              "path": ["service-types"]
+            }
+          }
+        },
+        {
+          "name": "Update Service Type",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Mudança de óleo e filtro\",\n    \"description\": \"Substituição completa de óleo de motor, filtro de óleo e filtro de ar\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/service-types/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["service-types", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Service Type",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/service-types/30",
+              "host": ["{{baseUrl}}"],
+              "path": ["service-types", "30"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Service Records",
+      "item": [
+        {
+          "name": "Get All Service Records",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/service-records",
+              "host": ["{{baseUrl}}"],
+              "path": ["service-records"]
+            }
+          }
+        },
+        {
+          "name": "Get Service Record by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/service-records/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["service-records", "1"]
+            }
+          }
+        },
+        {
+          "name": "Create Service Record",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"vehicle_id\": 1,\n    \"service_type_id\": 1,\n    \"service_date\": \"2024-07-01\",\n    \"mileage_km\": 130000,\n    \"cost\": 95.50,\n    \"notes\": \"Óleo 5W30 sintético + filtro Mann\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/service-records",
+              "host": ["{{baseUrl}}"],
+              "path": ["service-records"]
+            }
+          }
+        },
+        {
+          "name": "Update Service Record",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"vehicle_id\": 1,\n    \"service_type_id\": 1,\n    \"service_date\": \"2024-07-01\",\n    \"mileage_km\": 130500,\n    \"cost\": 99.90,\n    \"notes\": \"Óleo 5W30 sintético + filtro Mann (atualizado)\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/service-records/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["service-records", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Service Record",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/service-records/35",
+              "host": ["{{baseUrl}}"],
+              "path": ["service-records", "35"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mechanics",
+      "item": [
+        {
+          "name": "Get All Mechanics",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/mechanics",
+              "host": ["{{baseUrl}}"],
+              "path": ["mechanics"]
+            }
+          }
+        },
+        {
+          "name": "Get Mechanic by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/mechanics/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["mechanics", "1"]
+            }
+          }
+        },
+        {
+          "name": "Create Mechanic",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"João Novo\",\n    \"specialization\": \"Mecânica Geral\",\n    \"phone\": \"+351920000099\",\n    \"email\": \"joao.novo@oficina.pt\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mechanics",
+              "host": ["{{baseUrl}}"],
+              "path": ["mechanics"]
+            }
+          }
+        },
+        {
+          "name": "Update Mechanic",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Carlos Ferreira Silva\",\n    \"specialization\": \"Motor e Transmissão Avançada\",\n    \"phone\": \"+351920000001\",\n    \"email\": \"carlos.ferreira@oficina.pt\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/mechanics/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["mechanics", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Mechanic",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/mechanics/30",
+              "host": ["{{baseUrl}}"],
+              "path": ["mechanics", "30"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

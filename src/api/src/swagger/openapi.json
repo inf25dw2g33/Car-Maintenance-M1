@@ -1,0 +1,653 @@
+﻿{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Car Maintenance API",
+    "description": "API REST para gestão de manutenção automóvel. Desenvolvida com Express.js + MySQL + JWT Auth (OAuth 2.0 style).",
+    "version": "1.0.0",
+    "contact": {
+      "name": "Grupo 33 - inf25dw2g33",
+      "url": "https://github.com/inf25dw2g33"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Servidor de desenvolvimento"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Token JWT obtido via /api/auth/login (OAuth 2.0 Access Token)"
+      }
+    },
+    "schemas": {
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "phone": { "type": "string" },
+          "role": { "type": "string", "enum": ["user", "admin"] },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "example": "goncalo@example.com" },
+          "password": { "type": "string", "example": "password123" }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["name", "email", "password"],
+        "properties": {
+          "name": { "type": "string", "example": "Novo Utilizador" },
+          "email": { "type": "string", "format": "email", "example": "novo@example.com" },
+          "password": { "type": "string", "example": "password123" },
+          "phone": { "type": "string", "example": "+351910000099" }
+        }
+      },
+      "TokenResponse": {
+        "type": "object",
+        "properties": {
+          "access_token": { "type": "string" },
+          "token_type": { "type": "string", "example": "Bearer" },
+          "expires_in": { "type": "integer", "example": 86400 },
+          "user": { "$ref": "#/components/schemas/User" }
+        }
+      },
+      "Vehicle": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "user_id": { "type": "integer" },
+          "brand": { "type": "string" },
+          "model": { "type": "string" },
+          "license_plate": { "type": "string" },
+          "year": { "type": "integer" },
+          "owner_name": { "type": "string" }
+        }
+      },
+      "VehicleInput": {
+        "type": "object",
+        "required": ["brand", "model", "license_plate"],
+        "properties": {
+          "brand": { "type": "string", "example": "Volkswagen" },
+          "model": { "type": "string", "example": "Golf 8" },
+          "license_plate": { "type": "string", "example": "XX-99-XX" },
+          "year": { "type": "integer", "example": 2023 }
+        }
+      },
+      "ServiceType": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      },
+      "ServiceTypeInput": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "example": "Mudança de óleo" },
+          "description": { "type": "string", "example": "Substituição de óleo de motor e filtro" }
+        }
+      },
+      "ServiceRecord": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "vehicle_id": { "type": "integer" },
+          "service_type_id": { "type": "integer" },
+          "service_date": { "type": "string", "format": "date" },
+          "mileage_km": { "type": "integer" },
+          "cost": { "type": "number", "format": "decimal" },
+          "notes": { "type": "string" },
+          "brand": { "type": "string" },
+          "model": { "type": "string" },
+          "license_plate": { "type": "string" },
+          "service_type_name": { "type": "string" }
+        }
+      },
+      "ServiceRecordInput": {
+        "type": "object",
+        "required": ["vehicle_id", "service_type_id", "service_date", "mileage_km", "cost"],
+        "properties": {
+          "vehicle_id": { "type": "integer", "example": 1 },
+          "service_type_id": { "type": "integer", "example": 1 },
+          "service_date": { "type": "string", "format": "date", "example": "2024-06-15" },
+          "mileage_km": { "type": "integer", "example": 125000 },
+          "cost": { "type": "number", "example": 89.90 },
+          "notes": { "type": "string", "example": "Óleo 5W30 + filtro" }
+        }
+      },
+      "Mechanic": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "specialization": { "type": "string" },
+          "phone": { "type": "string" },
+          "email": { "type": "string" }
+        }
+      },
+      "MechanicInput": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "example": "Carlos Ferreira" },
+          "specialization": { "type": "string", "example": "Motor e Transmissão" },
+          "phone": { "type": "string", "example": "+351920000001" },
+          "email": { "type": "string", "example": "carlos@oficina.pt" }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/auth/register": {
+      "post": {
+        "tags": ["Autenticação"],
+        "summary": "Registar novo utilizador",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RegisterRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Utilizador registado com sucesso",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TokenResponse" }
+              }
+            }
+          },
+          "400": { "description": "Dados inválidos" },
+          "409": { "description": "Email já registado" }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Autenticação"],
+        "summary": "Login - Obter access token (OAuth 2.0)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LoginRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login bem sucedido",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TokenResponse" }
+              }
+            }
+          },
+          "401": { "description": "Credenciais inválidas" }
+        }
+      }
+    },
+    "/api/auth/profile": {
+      "get": {
+        "tags": ["Autenticação"],
+        "summary": "Obter perfil do utilizador autenticado",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Perfil do utilizador",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/User" }
+              }
+            }
+          },
+          "401": { "description": "Token não fornecido" },
+          "403": { "description": "Token inválido" }
+        }
+      }
+    },
+    "/api/vehicles": {
+      "get": {
+        "tags": ["Veículos"],
+        "summary": "Listar veículos (utilizador vê apenas os seus)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Lista de veículos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Vehicle" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Veículos"],
+        "summary": "Criar novo veículo (associado ao utilizador autenticado)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/VehicleInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Veículo criado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Vehicle" }
+              }
+            }
+          },
+          "400": { "description": "Dados inválidos" },
+          "409": { "description": "Matrícula já registada" }
+        }
+      }
+    },
+    "/api/vehicles/{id}": {
+      "get": {
+        "tags": ["Veículos"],
+        "summary": "Obter veículo por ID",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dados do veículo",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Vehicle" }
+              }
+            }
+          },
+          "403": { "description": "Sem permissão" },
+          "404": { "description": "Não encontrado" }
+        }
+      },
+      "put": {
+        "tags": ["Veículos"],
+        "summary": "Atualizar veículo",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/VehicleInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Veículo atualizado" },
+          "403": { "description": "Sem permissão" },
+          "404": { "description": "Não encontrado" }
+        }
+      },
+      "delete": {
+        "tags": ["Veículos"],
+        "summary": "Eliminar veículo",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Veículo eliminado" },
+          "403": { "description": "Sem permissão" },
+          "404": { "description": "Não encontrado" }
+        }
+      }
+    },
+    "/api/service-types": {
+      "get": {
+        "tags": ["Tipos de Serviço"],
+        "summary": "Listar todos os tipos de serviço",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Lista de tipos de serviço",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/ServiceType" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Tipos de Serviço"],
+        "summary": "Criar novo tipo de serviço",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ServiceTypeInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Tipo de serviço criado" },
+          "400": { "description": "Dados inválidos" }
+        }
+      }
+    },
+    "/api/service-types/{id}": {
+      "get": {
+        "tags": ["Tipos de Serviço"],
+        "summary": "Obter tipo de serviço por ID",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Dados do tipo de serviço" },
+          "404": { "description": "Não encontrado" }
+        }
+      },
+      "put": {
+        "tags": ["Tipos de Serviço"],
+        "summary": "Atualizar tipo de serviço",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ServiceTypeInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Tipo de serviço atualizado" },
+          "404": { "description": "Não encontrado" }
+        }
+      },
+      "delete": {
+        "tags": ["Tipos de Serviço"],
+        "summary": "Eliminar tipo de serviço",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Tipo de serviço eliminado" },
+          "404": { "description": "Não encontrado" }
+        }
+      }
+    },
+    "/api/service-records": {
+      "get": {
+        "tags": ["Registos de Manutenção"],
+        "summary": "Listar registos de manutenção (utilizador vê apenas os seus)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Lista de registos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/ServiceRecord" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Registos de Manutenção"],
+        "summary": "Criar novo registo de manutenção",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ServiceRecordInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Registo criado" },
+          "400": { "description": "Dados inválidos" },
+          "403": { "description": "Veículo não pertence ao utilizador" }
+        }
+      }
+    },
+    "/api/service-records/{id}": {
+      "get": {
+        "tags": ["Registos de Manutenção"],
+        "summary": "Obter registo por ID",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Dados do registo" },
+          "403": { "description": "Sem permissão" },
+          "404": { "description": "Não encontrado" }
+        }
+      },
+      "put": {
+        "tags": ["Registos de Manutenção"],
+        "summary": "Atualizar registo de manutenção",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ServiceRecordInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Registo atualizado" },
+          "403": { "description": "Sem permissão" },
+          "404": { "description": "Não encontrado" }
+        }
+      },
+      "delete": {
+        "tags": ["Registos de Manutenção"],
+        "summary": "Eliminar registo de manutenção",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Registo eliminado" },
+          "403": { "description": "Sem permissão" },
+          "404": { "description": "Não encontrado" }
+        }
+      }
+    },
+    "/api/mechanics": {
+      "get": {
+        "tags": ["Mecânicos"],
+        "summary": "Listar todos os mecânicos",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Lista de mecânicos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Mechanic" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Mecânicos"],
+        "summary": "Criar novo mecânico",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/MechanicInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Mecânico criado" },
+          "400": { "description": "Dados inválidos" }
+        }
+      }
+    },
+    "/api/mechanics/{id}": {
+      "get": {
+        "tags": ["Mecânicos"],
+        "summary": "Obter mecânico por ID",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Dados do mecânico" },
+          "404": { "description": "Não encontrado" }
+        }
+      },
+      "put": {
+        "tags": ["Mecânicos"],
+        "summary": "Atualizar mecânico",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/MechanicInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Mecânico atualizado" },
+          "404": { "description": "Não encontrado" }
+        }
+      },
+      "delete": {
+        "tags": ["Mecânicos"],
+        "summary": "Eliminar mecânico",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Mecânico eliminado" },
+          "404": { "description": "Não encontrado" }
+        }
+      }
+    }
+  },
+  "tags": [
+    { "name": "Autenticação", "description": "Registo, login e gestão de tokens (OAuth 2.0)" },
+    { "name": "Veículos", "description": "CRUD de veículos (recurso protegido por utilizador)" },
+    { "name": "Tipos de Serviço", "description": "CRUD de tipos de serviço de manutenção" },
+    { "name": "Registos de Manutenção", "description": "CRUD de registos de manutenção" },
+    { "name": "Mecânicos", "description": "CRUD de mecânicos" }
+  ]
+}
